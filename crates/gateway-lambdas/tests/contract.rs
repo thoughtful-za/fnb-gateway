@@ -32,8 +32,15 @@ struct World {
 }
 
 async fn world() -> World {
+    world_with(false).await
+}
+
+/// `demo = false` keeps consumers on the small `basic` scenario account only, which the
+/// detailed assertions below are written against; `demo = true` grants the demo accounts too.
+async fn world_with(demo: bool) -> World {
     let store = Arc::new(MemoryStore::new());
     let mut cfg = Config::for_tests();
+    cfg.window.backfill_days = 30;
     cfg.c3_principals = vec![C3.to_string()];
     cfg.c3_webhook_secret_id = "fnb-gateway/sandbox/webhook-c3".into();
     cfg.c3_webhook_url = "https://c3.example.test/v1/internal/fnb/events".into();
@@ -47,6 +54,12 @@ async fn world() -> World {
         .await
         .unwrap();
     let mock_account = seeded["mockAccountId"].as_str().unwrap().to_string();
+    if !demo {
+        for mut c in store.list_consumers().await.unwrap() {
+            c.allowed_account_ids.retain(|a| *a == mock_account);
+            store.put_consumer(&c).await.unwrap();
+        }
+    }
     // A second business with its own (FNB, unpolled) account and consumer.
     store
         .put_account(&Account {
@@ -777,4 +790,86 @@ async fn webhook_retries_with_backoff_then_dead_letters_after_24h() {
         .await
         .iter()
         .all(|x| x.status == DeliveryStatus::Dead));
+}
+
+#[tokio::test]
+async fn demo_scenarios_cover_the_test_data_contract() {
+    let w = world_with(true).await;
+    let (_, b) = call(&w.app, Some(C3), "/v1/accounts").await;
+    let accounts = b["items"].as_array().unwrap().clone();
+    assert_eq!(accounts.len(), 3);
+    assert!(accounts.iter().all(|a| a["simulated"] == true));
+    for scenario in ["demo-operating", "demo-collections"] {
+        for step in [1, 2] {
+            w.poller
+                .handle(
+                    json!({"action": "mock_replay", "step": step, "scenario": scenario}),
+                    now(),
+                    "t",
+                )
+                .await
+                .unwrap();
+        }
+    }
+    let q = "fromDate=2026-10-30&toDate=2026-11-29";
+    // The duplicate-looking pair is two distinct transactions.
+    let (_, b) = call(
+        &w.app,
+        Some(C3),
+        &format!("/v1/transactions?reference=CC-ORDER-1234&{q}"),
+    )
+    .await;
+    assert_eq!(b["items"].as_array().unwrap().len(), 2, "{b}");
+    assert_ne!(b["items"][0]["id"], b["items"][1]["id"]);
+    // Same day, same amount, different payers.
+    let (_, b) = call(
+        &w.app,
+        Some(C3),
+        &format!("/v1/transactions?reference=CC-ORDER-200&match=contains&amountCents=20000&{q}"),
+    )
+    .await;
+    assert_eq!(b["items"].as_array().unwrap().len(), 2, "{b}");
+    // The reversal is matched to its original credit with high confidence.
+    let (_, b) = call(
+        &w.app,
+        Some(C3),
+        &format!("/v1/transactions?reference=CC-ORDER-5150&match=contains&{q}"),
+    )
+    .await;
+    let items = b["items"].as_array().unwrap();
+    assert_eq!(items.len(), 2, "{b}");
+    let original = items.iter().find(|t| t["creditDebit"] == "CREDIT").unwrap();
+    let (_, ev) = call(&w.app, Some(C3), "/v1/events?limit=500").await;
+    let rev = ev["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["type"] == "transaction.reversed_suspected")
+        .expect("a reversed_suspected event");
+    assert_eq!(rev["originalTransactionId"], original["id"], "{rev}");
+    assert_eq!(rev["confidence"], "high", "{rev}");
+    // The late item for yesterday is flagged.
+    let late = ev["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["type"] == "transaction.created" && e.to_string().contains("CC-ORDER-7788"))
+        .unwrap();
+    assert_eq!(late["lateArrival"], true, "{late}");
+    // Every day of the demo history reconciles.
+    for d in 1..=29 {
+        let date = (now().date_naive() - chrono::Duration::days(d)).format("%Y-%m-%d");
+        let (_, r) = call(
+            &w.app,
+            Some(C3),
+            &format!("/v1/reconciliation/daily?date={date}"),
+        )
+        .await;
+        for a in r["accounts"].as_array().unwrap() {
+            if a["accountId"] == w.mock_account.as_str() || a["entryCount"] == 0 {
+                continue; // the basic scenario was not replayed here; empty days can't verify
+            }
+            assert_eq!(a["status"], "ties", "{date}: {a}");
+        }
+    }
 }

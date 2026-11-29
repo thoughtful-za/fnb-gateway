@@ -2,9 +2,9 @@
 //! directly on the poller Lambda (never exposed through the consumer API):
 //!
 //! - `{"action":"seed"}`: create or update the configured consumers and, in sandbox, the
-//!   labelled mock account.
-//! - `{"action":"mock_replay","step":1}`: set the mock scenario step (anchored on today) and
-//!   poll the mock account immediately. Refused outside sandbox.
+//!   labelled mock accounts (see `MOCK_ACCOUNTS`).
+//! - `{"action":"mock_replay","step":1,"scenario":"basic"}`: set a mock scenario's step
+//!   (anchored on today) and poll its account immediately. Refused outside sandbox.
 //! - `{"action":"set_webhook_mode","consumerId":"c3","mode":"live|dry_run|disabled"}`
 //! - `{"action":"status"}`
 //!
@@ -26,6 +26,37 @@ use serde_json::{json, Value};
 use crate::config::{parse_mode, Config};
 use crate::sources::{MockSource, RefusedSource};
 use crate::syncer::{Syncer, POLLER_LEASE};
+
+/// The labelled synthetic accounts the sandbox seeds, one per mock scenario. Masked numbers
+/// are obviously fake and are how a scenario finds its account.
+pub struct MockSpec {
+    pub scenario: &'static str,
+    pub masked_number: &'static str,
+    pub label: &'static str,
+    pub business_id: &'static str,
+}
+
+pub const MOCK_ACCOUNTS: &[MockSpec] = &[
+    MockSpec {
+        scenario: "basic",
+        masked_number: "MOCK",
+        label: MOCK_LABEL,
+        business_id: "thought",
+    },
+    MockSpec {
+        scenario: "demo-operating",
+        masked_number: "MOCK-0000-9001",
+        label: "SYNTHETIC MOCK FEED - Demo Trading (Pty) Ltd operating account, fake, sandbox only",
+        business_id: "demo",
+    },
+    MockSpec {
+        scenario: "demo-collections",
+        masked_number: "MOCK-0000-9002",
+        label:
+            "SYNTHETIC MOCK FEED - Demo Trading (Pty) Ltd collections account, fake, sandbox only",
+        business_id: "demo",
+    },
+];
 
 /// Builds the history source for a real FNB account (AWS-backed in production).
 #[async_trait]
@@ -139,43 +170,52 @@ impl Poller {
         Ok(json!({"passes": out}))
     }
 
-    async fn mock_account(&self) -> anyhow::Result<Option<Account>> {
+    async fn mock_account(&self, spec: &MockSpec) -> anyhow::Result<Option<Account>> {
         Ok(self
             .store
             .list_accounts()
             .await?
             .into_iter()
-            .find(|a| a.source == AccountSource::Mock))
+            .find(|a| a.source == AccountSource::Mock && a.masked_number == spec.masked_number))
     }
 
     pub async fn seed(&self, now: DateTime<Utc>) -> anyhow::Result<Value> {
         let mut mock_id = None;
+        let mut demo_ids: Vec<String> = Vec::new();
         if self.cfg.mock_allowed() {
-            let a = match self.mock_account().await? {
-                Some(a) => a,
-                None => {
-                    let a = Account {
-                        account_id: new_account_id(),
-                        label: MOCK_LABEL.into(),
-                        masked_number: "MOCK".into(),
-                        currency: "ZAR".into(),
-                        business_id: "thought".into(),
-                        source: AccountSource::Mock,
-                        simulated: true,
-                        enabled: true,
-                        history_starts_at: None,
-                        created_at: rfc3339(now),
-                    };
-                    self.store.put_account(&a).await?;
-                    a
+            for spec in MOCK_ACCOUNTS {
+                let a = match self.mock_account(spec).await? {
+                    Some(a) => a,
+                    None => {
+                        let a = Account {
+                            account_id: new_account_id(),
+                            label: spec.label.into(),
+                            masked_number: spec.masked_number.into(),
+                            currency: "ZAR".into(),
+                            business_id: spec.business_id.into(),
+                            source: AccountSource::Mock,
+                            simulated: true,
+                            enabled: true,
+                            history_starts_at: None,
+                            created_at: rfc3339(now),
+                        };
+                        self.store.put_account(&a).await?;
+                        a
+                    }
+                };
+                if spec.scenario == "basic" {
+                    mock_id = Some(a.account_id);
+                } else {
+                    demo_ids.push(a.account_id);
                 }
-            };
-            mock_id = Some(a.account_id);
+            }
         }
+        let mut granted: Vec<String> = mock_id.iter().cloned().collect();
+        granted.extend(demo_ids.iter().cloned());
         let existing = self.store.list_consumers().await?;
         let find = |id: &str| existing.iter().find(|c| c.consumer_id == id).cloned();
-        let merge = |mut v: Vec<String>, add: &Option<String>| {
-            if let Some(a) = add {
+        let merge = |mut v: Vec<String>, add: &[String]| {
+            for a in add {
                 if !v.contains(a) {
                     v.push(a.clone());
                 }
@@ -191,7 +231,7 @@ impl Poller {
                     .as_ref()
                     .map(|c| c.allowed_account_ids.clone())
                     .unwrap_or_default(),
-                &mock_id,
+                &granted,
             ),
             webhook: if self.cfg.c3_webhook_secret_id.is_empty()
                 || self.cfg.c3_webhook_url.is_empty()
@@ -220,7 +260,7 @@ impl Poller {
                 principals: self.cfg.smoke_principals.clone(),
                 allowed_account_ids: merge(
                     prev.map(|c| c.allowed_account_ids).unwrap_or_default(),
-                    &mock_id,
+                    &granted,
                 ),
                 webhook: None,
                 description: "Deploy smoke tests (sandbox)".into(),
@@ -228,7 +268,7 @@ impl Poller {
             self.store.put_consumer(&smoke).await?;
         }
         Ok(
-            json!({"mockAccountId": mock_id, "consumers": ["c3", "smoke"], "c3Principals": self.cfg.c3_principals.len()}),
+            json!({"mockAccountId": mock_id, "demoAccountIds": demo_ids, "consumers": ["c3", "smoke"], "c3Principals": self.cfg.c3_principals.len()}),
         )
     }
 
@@ -236,10 +276,18 @@ impl Poller {
         if !self.cfg.mock_allowed() {
             anyhow::bail!("mock feed is disabled in this stage");
         }
+        let scenario = ev
+            .get("scenario")
+            .and_then(Value::as_str)
+            .unwrap_or("basic");
+        let spec = MOCK_ACCOUNTS
+            .iter()
+            .find(|m| m.scenario == scenario)
+            .ok_or_else(|| anyhow::anyhow!("unknown scenario {scenario}"))?;
         let a = self
-            .mock_account()
+            .mock_account(spec)
             .await?
-            .ok_or_else(|| anyhow::anyhow!("no mock account; run seed"))?;
+            .ok_or_else(|| anyhow::anyhow!("no mock account for {scenario}; run seed"))?;
         let step = ev.get("step").and_then(Value::as_u64).unwrap_or(1) as u32;
         let prev = self.store.get_mock_state(&a.account_id).await?;
         let anchor = ev
@@ -250,11 +298,7 @@ impl Poller {
             .unwrap_or_else(|| fmt_date(jhb_today(now)));
         let m = MockState {
             account_id: a.account_id.clone(),
-            scenario: ev
-                .get("scenario")
-                .and_then(Value::as_str)
-                .unwrap_or("basic")
-                .into(),
+            scenario: scenario.into(),
             anchor_date: anchor,
             step,
             page_size: ev.get("pageSize").and_then(Value::as_u64).unwrap_or(3) as usize,

@@ -87,7 +87,8 @@ check("step 2 flags a suspected reversal", r2["pass"]["reversalsSuspected"] >= 1
 s, b = get("/v1/health")
 check("GET /v1/health", s == 200 and b["status"] == "ok", b)
 s, b = get("/v1/accounts")
-check("GET /v1/accounts lists the mock account only", s == 200 and [a["accountId"] for a in b["items"]] == [acc], b)
+check("GET /v1/accounts lists only labelled synthetic accounts, including the mock account",
+      s == 200 and acc in [a["accountId"] for a in b["items"]] and all(a["simulated"] and "SYNTHETIC" in a["label"] for a in b["items"]), b)
 anchor = r2["mock"]["anchorDate"]
 # Stay inside the API's range limits (93 days for search) relative to the scenario anchor.
 start = (datetime.date.fromisoformat(anchor) - datetime.timedelta(days=60)).isoformat()

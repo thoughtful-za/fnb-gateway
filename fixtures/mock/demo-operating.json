@@ -1,0 +1,632 @@
+{
+ "name": "demo-operating",
+ "label": "SYNTHETIC MOCK FEED - sandbox only, not real bank data",
+ "openingBalanceCents": 25000000,
+ "steps": [
+  {
+   "step": 1,
+   "description": "Demo operating account: ChingChing-style order payments, supplier debits, fees, a duplicate-looking pair, a reversal and a late arrival",
+   "entries": [
+    {
+     "key": "MOCKOP0001-0",
+     "entryId": "MOCKOP0001",
+     "bookingOffset": -29,
+     "valueOffset": -29,
+     "cents": 171500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-8652",
+     "endToEndId": "MOCKE2E-CC-ORDER-8652"
+    },
+    {
+     "key": "MOCKOP0002-1",
+     "entryId": "MOCKOP0002",
+     "bookingOffset": -28,
+     "valueOffset": -28,
+     "cents": 145500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-2734",
+     "endToEndId": "MOCKE2E-CC-ORDER-2734"
+    },
+    {
+     "key": "MOCKOP0003-2",
+     "entryId": "MOCKOP0003",
+     "bookingOffset": -28,
+     "valueOffset": -28,
+     "cents": 6500,
+     "cd": "DEBIT",
+     "remittance": "#MONTHLY ACCOUNT FEE"
+    },
+    {
+     "key": "MOCKOP0004-3",
+     "entryId": "MOCKOP0004",
+     "bookingOffset": -27,
+     "valueOffset": -27,
+     "cents": 155500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-6973",
+     "endToEndId": "MOCKE2E-CC-ORDER-6973"
+    },
+    {
+     "key": "MOCKOP0005-4",
+     "entryId": "MOCKOP0005",
+     "bookingOffset": -26,
+     "valueOffset": -26,
+     "cents": 22000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-8210",
+     "endToEndId": "MOCKE2E-CC-ORDER-8210"
+    },
+    {
+     "key": "MOCKOP0006-5",
+     "entryId": "MOCKOP0006",
+     "bookingOffset": -25,
+     "valueOffset": -25,
+     "cents": 94500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-5354",
+     "endToEndId": "MOCKE2E-CC-ORDER-5354"
+    },
+    {
+     "key": "MOCKOP0007-6",
+     "entryId": "MOCKOP0007",
+     "bookingOffset": -25,
+     "valueOffset": -25,
+     "cents": 16500,
+     "cd": "CREDIT",
+     "remittance": "CCM-8NWD"
+    },
+    {
+     "key": "MOCKOP0008-7",
+     "entryId": "MOCKOP0008",
+     "bookingOffset": -25,
+     "valueOffset": -25,
+     "cents": 1850000,
+     "cd": "DEBIT",
+     "remittance": "DEMO SUPPLIER PAYMENT ACME TRADING"
+    },
+    {
+     "key": "MOCKOP0009-8",
+     "entryId": "MOCKOP0009",
+     "bookingOffset": -24,
+     "valueOffset": -24,
+     "cents": 117000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-1565",
+     "endToEndId": "MOCKE2E-CC-ORDER-1565"
+    },
+    {
+     "key": "MOCKOP0010-9",
+     "entryId": "MOCKOP0010",
+     "bookingOffset": -23,
+     "valueOffset": -23,
+     "cents": 60500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-6581",
+     "endToEndId": "MOCKE2E-CC-ORDER-6581"
+    },
+    {
+     "key": "MOCKOP0011-10",
+     "entryId": "MOCKOP0011",
+     "bookingOffset": -22,
+     "valueOffset": -22,
+     "cents": 140000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-6016",
+     "endToEndId": "MOCKE2E-CC-ORDER-6016"
+    },
+    {
+     "key": "MOCKOP0012-11",
+     "entryId": "MOCKOP0012",
+     "bookingOffset": -21,
+     "valueOffset": -21,
+     "cents": 54500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-2971",
+     "endToEndId": "MOCKE2E-CC-ORDER-2971"
+    },
+    {
+     "key": "MOCKOP0013-12",
+     "entryId": "MOCKOP0013",
+     "bookingOffset": -21,
+     "valueOffset": -21,
+     "cents": 6500,
+     "cd": "DEBIT",
+     "remittance": "#CARD TRANSACTION FEES"
+    },
+    {
+     "key": "MOCKOP0014-13",
+     "entryId": "MOCKOP0014",
+     "bookingOffset": -20,
+     "valueOffset": -20,
+     "cents": 111000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-9267",
+     "endToEndId": "MOCKE2E-CC-ORDER-9267"
+    },
+    {
+     "key": "MOCKOP0015-14",
+     "entryId": "MOCKOP0015",
+     "bookingOffset": -20,
+     "valueOffset": -20,
+     "cents": 45000,
+     "cd": "CREDIT",
+     "remittance": "CCM-5HTR"
+    },
+    {
+     "key": "MOCKOP0016-15",
+     "entryId": "MOCKOP0016",
+     "bookingOffset": -20,
+     "valueOffset": -20,
+     "cents": 4200000,
+     "cd": "DEBIT",
+     "remittance": "DEMO SALARIES NOV"
+    },
+    {
+     "key": "MOCKOP0017-16",
+     "entryId": "MOCKOP0017",
+     "bookingOffset": -19,
+     "valueOffset": -19,
+     "cents": 237500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-7508",
+     "endToEndId": "MOCKE2E-CC-ORDER-7508"
+    },
+    {
+     "key": "MOCKOP0018-17",
+     "entryId": "MOCKOP0018",
+     "bookingOffset": -18,
+     "valueOffset": -18,
+     "cents": 68500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-3959",
+     "endToEndId": "MOCKE2E-CC-ORDER-3959"
+    },
+    {
+     "key": "MOCKOP0019-18",
+     "entryId": "MOCKOP0019",
+     "bookingOffset": -18,
+     "valueOffset": -18,
+     "cents": 1250,
+     "cd": "DEBIT",
+     "remittance": "#CASH DEPOSIT FEE"
+    },
+    {
+     "key": "MOCKOP0020-19",
+     "entryId": "MOCKOP0020",
+     "bookingOffset": -17,
+     "valueOffset": -17,
+     "cents": 59000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-9370",
+     "endToEndId": "MOCKE2E-CC-ORDER-9370"
+    },
+    {
+     "key": "MOCKOP0021-20",
+     "entryId": "MOCKOP0021",
+     "bookingOffset": -16,
+     "valueOffset": -16,
+     "cents": 182000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-5420",
+     "endToEndId": "MOCKE2E-CC-ORDER-5420"
+    },
+    {
+     "key": "MOCKOP0022-21",
+     "entryId": "MOCKOP0022",
+     "bookingOffset": -15,
+     "valueOffset": -15,
+     "cents": 236000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-7596",
+     "endToEndId": "MOCKE2E-CC-ORDER-7596"
+    },
+    {
+     "key": "MOCKOP0023-22",
+     "entryId": "MOCKOP0023",
+     "bookingOffset": -15,
+     "valueOffset": -15,
+     "cents": 231000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-7756",
+     "endToEndId": "MOCKE2E-CC-ORDER-7756"
+    },
+    {
+     "key": "MOCKOP0024-23",
+     "entryId": "MOCKOP0024",
+     "bookingOffset": -15,
+     "valueOffset": -15,
+     "cents": 19500,
+     "cd": "CREDIT",
+     "remittance": "CCM-3MPA"
+    },
+    {
+     "key": "MOCKOP0025-24",
+     "entryId": "MOCKOP0025",
+     "bookingOffset": -15,
+     "valueOffset": -15,
+     "cents": 365000,
+     "cd": "DEBIT",
+     "remittance": "DEMO RENT UNIT 4"
+    },
+    {
+     "key": "MOCKOP0026-25",
+     "entryId": "MOCKOP0026",
+     "bookingOffset": -14,
+     "valueOffset": -14,
+     "cents": 152500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-3091",
+     "endToEndId": "MOCKE2E-CC-ORDER-3091"
+    },
+    {
+     "key": "MOCKOP0027-26",
+     "entryId": "MOCKOP0027",
+     "bookingOffset": -14,
+     "valueOffset": -14,
+     "cents": 248000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-5665",
+     "endToEndId": "MOCKE2E-CC-ORDER-5665"
+    },
+    {
+     "key": "MOCKOP0028-27",
+     "entryId": "MOCKOP0028",
+     "bookingOffset": -14,
+     "valueOffset": -14,
+     "cents": 6500,
+     "cd": "DEBIT",
+     "remittance": "#CARD TRANSACTION FEES"
+    },
+    {
+     "key": "MOCKOP0029-28",
+     "entryId": "MOCKOP0029",
+     "bookingOffset": -13,
+     "valueOffset": -13,
+     "cents": 26500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-8609",
+     "endToEndId": "MOCKE2E-CC-ORDER-8609"
+    },
+    {
+     "key": "MOCKOP0030-29",
+     "entryId": "MOCKOP0030",
+     "bookingOffset": -12,
+     "valueOffset": -12,
+     "cents": 95000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-4702",
+     "endToEndId": "MOCKE2E-CC-ORDER-4702"
+    },
+    {
+     "key": "MOCKOP0031-30",
+     "entryId": "MOCKOP0031",
+     "bookingOffset": -11,
+     "valueOffset": -11,
+     "cents": 173500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-2900",
+     "endToEndId": "MOCKE2E-CC-ORDER-2900"
+    },
+    {
+     "key": "MOCKOP0032-31",
+     "entryId": "MOCKOP0032",
+     "bookingOffset": -11,
+     "valueOffset": -11,
+     "cents": 129900,
+     "cd": "DEBIT",
+     "remittance": "DEMO HOSTING INVOICE 2211"
+    },
+    {
+     "key": "MOCKOP0033-32",
+     "entryId": "MOCKOP0033",
+     "bookingOffset": -10,
+     "valueOffset": -10,
+     "cents": 150000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-2285",
+     "endToEndId": "MOCKE2E-CC-ORDER-2285"
+    },
+    {
+     "key": "MOCKOP0034-33",
+     "entryId": "MOCKOP0034",
+     "bookingOffset": -10,
+     "valueOffset": -10,
+     "cents": 150500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-6303",
+     "endToEndId": "MOCKE2E-CC-ORDER-6303"
+    },
+    {
+     "key": "MOCKOP0035-34",
+     "entryId": "MOCKOP0035",
+     "bookingOffset": -10,
+     "valueOffset": -10,
+     "cents": 17000,
+     "cd": "CREDIT",
+     "remittance": "CCM-5HTR"
+    },
+    {
+     "key": "MOCKOP0036-35",
+     "entryId": "MOCKOP0036",
+     "bookingOffset": -9,
+     "valueOffset": -9,
+     "cents": 98500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-2684",
+     "endToEndId": "MOCKE2E-CC-ORDER-2684"
+    },
+    {
+     "key": "MOCKOP0037-36",
+     "entryId": "MOCKOP0037",
+     "bookingOffset": -9,
+     "valueOffset": -9,
+     "cents": 161500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-8696",
+     "endToEndId": "MOCKE2E-CC-ORDER-8696"
+    },
+    {
+     "key": "dup-a",
+     "entryId": "MOCKOPDUP1",
+     "bookingOffset": -9,
+     "valueOffset": -9,
+     "cents": 45000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-1234",
+     "endToEndId": "MOCKE2E-CC-ORDER-1234"
+    },
+    {
+     "key": "dup-b",
+     "entryId": "MOCKOPDUP1",
+     "bookingOffset": -9,
+     "valueOffset": -9,
+     "cents": 45000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-1234",
+     "endToEndId": "MOCKE2E-CC-ORDER-1234"
+    },
+    {
+     "key": "MOCKOP0038-39",
+     "entryId": "MOCKOP0038",
+     "bookingOffset": -9,
+     "valueOffset": -9,
+     "cents": 20000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-2001",
+     "endToEndId": "MOCKE2E-CC-ORDER-2001"
+    },
+    {
+     "key": "MOCKOP0039-40",
+     "entryId": "MOCKOP0039",
+     "bookingOffset": -9,
+     "valueOffset": -9,
+     "cents": 20000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-2002",
+     "endToEndId": "MOCKE2E-CC-ORDER-2002"
+    },
+    {
+     "key": "MOCKOP0040-41",
+     "entryId": "MOCKOP0040",
+     "bookingOffset": -8,
+     "valueOffset": -8,
+     "cents": 128000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-2884",
+     "endToEndId": "MOCKE2E-CC-ORDER-2884"
+    },
+    {
+     "key": "MOCKOP0041-42",
+     "entryId": "MOCKOP0041",
+     "bookingOffset": -8,
+     "valueOffset": -8,
+     "cents": 80000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-5008",
+     "endToEndId": "MOCKE2E-CC-ORDER-5008"
+    },
+    {
+     "key": "MOCKOP0042-43",
+     "entryId": "MOCKOP0042",
+     "bookingOffset": -7,
+     "valueOffset": -7,
+     "cents": 161500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-9582",
+     "endToEndId": "MOCKE2E-CC-ORDER-9582"
+    },
+    {
+     "key": "MOCKOP0043-44",
+     "entryId": "MOCKOP0043",
+     "bookingOffset": -7,
+     "valueOffset": -7,
+     "cents": 69000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-8419",
+     "endToEndId": "MOCKE2E-CC-ORDER-8419"
+    },
+    {
+     "key": "MOCKOP0044-45",
+     "entryId": "MOCKOP0044",
+     "bookingOffset": -7,
+     "valueOffset": -7,
+     "cents": 6500,
+     "cd": "DEBIT",
+     "remittance": "#CARD TRANSACTION FEES"
+    },
+    {
+     "key": "MOCKOP0045-46",
+     "entryId": "MOCKOP0045",
+     "bookingOffset": -6,
+     "valueOffset": -6,
+     "cents": 75500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-8387",
+     "endToEndId": "MOCKE2E-CC-ORDER-8387"
+    },
+    {
+     "key": "MOCKOP0046-47",
+     "entryId": "MOCKOP0046",
+     "bookingOffset": -6,
+     "valueOffset": -6,
+     "cents": 760000,
+     "cd": "DEBIT",
+     "remittance": "DEMO SUPPLIER PAYMENT BETA GOODS"
+    },
+    {
+     "key": "MOCKOP0047-48",
+     "entryId": "MOCKOP0047",
+     "bookingOffset": -5,
+     "valueOffset": -5,
+     "cents": 41000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-5149",
+     "endToEndId": "MOCKE2E-CC-ORDER-5149"
+    },
+    {
+     "key": "MOCKOP0048-49",
+     "entryId": "MOCKOP0048",
+     "bookingOffset": -5,
+     "valueOffset": -5,
+     "cents": 174500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-3900",
+     "endToEndId": "MOCKE2E-CC-ORDER-3900"
+    },
+    {
+     "key": "MOCKOP0049-50",
+     "entryId": "MOCKOP0049",
+     "bookingOffset": -5,
+     "valueOffset": -5,
+     "cents": 18000,
+     "cd": "CREDIT",
+     "remittance": "CCM-7Q4X"
+    },
+    {
+     "key": "MOCKOP0050-51",
+     "entryId": "MOCKOP0050",
+     "bookingOffset": -4,
+     "valueOffset": -4,
+     "cents": 20500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-8981",
+     "endToEndId": "MOCKE2E-CC-ORDER-8981"
+    },
+    {
+     "key": "MOCKOP0051-52",
+     "entryId": "MOCKOP0051",
+     "bookingOffset": -4,
+     "valueOffset": -4,
+     "cents": 124500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-4201",
+     "endToEndId": "MOCKE2E-CC-ORDER-4201"
+    },
+    {
+     "key": "MOCKOP0052-53",
+     "entryId": "MOCKOP0052",
+     "bookingOffset": -3,
+     "valueOffset": -3,
+     "cents": 187500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-2230",
+     "endToEndId": "MOCKE2E-CC-ORDER-2230"
+    },
+    {
+     "key": "MOCKOP0053-54",
+     "entryId": "MOCKOP0053",
+     "bookingOffset": -3,
+     "valueOffset": -3,
+     "cents": 237500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-2465",
+     "endToEndId": "MOCKE2E-CC-ORDER-2465"
+    },
+    {
+     "key": "rev-orig",
+     "entryId": "MOCKOP0054",
+     "bookingOffset": -3,
+     "valueOffset": -3,
+     "cents": 129500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-5150",
+     "endToEndId": "MOCKE2E-CC-ORDER-5150"
+    },
+    {
+     "key": "MOCKOP0055-56",
+     "entryId": "MOCKOP0055",
+     "bookingOffset": -2,
+     "valueOffset": -2,
+     "cents": 195000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-6259",
+     "endToEndId": "MOCKE2E-CC-ORDER-6259"
+    },
+    {
+     "key": "MOCKOP0056-57",
+     "entryId": "MOCKOP0056",
+     "bookingOffset": -1,
+     "valueOffset": -1,
+     "cents": 183500,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-6517",
+     "endToEndId": "MOCKE2E-CC-ORDER-6517"
+    }
+   ]
+  },
+  {
+   "step": 2,
+   "description": "Today, a late item for yesterday and a reversal (if any)",
+   "entries": [
+    {
+     "key": "late",
+     "entryId": "MOCKOP0057",
+     "bookingOffset": -1,
+     "valueOffset": -1,
+     "cents": 88000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-7788",
+     "endToEndId": "MOCKE2E-CC-ORDER-7788"
+    },
+    {
+     "key": "MOCKOP0058-1",
+     "entryId": "MOCKOP0058",
+     "bookingOffset": 0,
+     "valueOffset": 0,
+     "cents": 64000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-8120",
+     "endToEndId": "MOCKE2E-CC-ORDER-8120"
+    },
+    {
+     "key": "rev",
+     "entryId": "MOCKOP0059",
+     "bookingOffset": 0,
+     "valueOffset": 0,
+     "cents": 129500,
+     "cd": "DEBIT",
+     "remittance": "REVERSAL CC-ORDER-5150",
+     "endToEndId": "MOCKE2E-CC-ORDER-5150"
+    },
+    {
+     "key": "MOCKOP0060-3",
+     "entryId": "MOCKOP0060",
+     "bookingOffset": 0,
+     "valueOffset": 0,
+     "cents": 25000,
+     "cd": "CREDIT",
+     "remittance": "CCM-7Q4X"
+    },
+    {
+     "key": "MOCKOP0061-4",
+     "entryId": "MOCKOP0061",
+     "bookingOffset": 0,
+     "valueOffset": 0,
+     "cents": 450,
+     "cd": "DEBIT",
+     "remittance": "#UNPAID ITEM FEE"
+    }
+   ]
+  }
+ ]
+}

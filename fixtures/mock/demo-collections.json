@@ -1,0 +1,255 @@
+{
+ "name": "demo-collections",
+ "label": "SYNTHETIC MOCK FEED - sandbox only, not real bank data",
+ "openingBalanceCents": 5000000,
+ "steps": [
+  {
+   "step": 1,
+   "description": "Demo collections account: member subscriptions and top-ups, weekly sweeps, fees",
+   "entries": [
+    {
+     "key": "MOCKCO0001-0",
+     "entryId": "MOCKCO0001",
+     "bookingOffset": -28,
+     "valueOffset": -28,
+     "cents": 44500,
+     "cd": "CREDIT",
+     "remittance": "CCM-7Q4X DUES"
+    },
+    {
+     "key": "MOCKCO0002-1",
+     "entryId": "MOCKCO0002",
+     "bookingOffset": -28,
+     "valueOffset": -28,
+     "cents": 6500,
+     "cd": "DEBIT",
+     "remittance": "#MONTHLY ACCOUNT FEE"
+    },
+    {
+     "key": "MOCKCO0003-2",
+     "entryId": "MOCKCO0003",
+     "bookingOffset": -26,
+     "valueOffset": -26,
+     "cents": 35000,
+     "cd": "CREDIT",
+     "remittance": "CCM-3MPA SUBS"
+    },
+    {
+     "key": "MOCKCO0004-3",
+     "entryId": "MOCKCO0004",
+     "bookingOffset": -24,
+     "valueOffset": -24,
+     "cents": 65500,
+     "cd": "CREDIT",
+     "remittance": "CCM-3MPA SUBS"
+    },
+    {
+     "key": "MOCKCO0005-4",
+     "entryId": "MOCKCO0005",
+     "bookingOffset": -23,
+     "valueOffset": -23,
+     "cents": 24000,
+     "cd": "CREDIT",
+     "remittance": "CCM-2B9K SUBS"
+    },
+    {
+     "key": "MOCKCO0006-5",
+     "entryId": "MOCKCO0006",
+     "bookingOffset": -22,
+     "valueOffset": -22,
+     "cents": 13500,
+     "cd": "CREDIT",
+     "remittance": "CCM-6VZE TOPUP"
+    },
+    {
+     "key": "MOCKCO0007-6",
+     "entryId": "MOCKCO0007",
+     "bookingOffset": -22,
+     "valueOffset": -22,
+     "cents": 1500000,
+     "cd": "DEBIT",
+     "remittance": "DEMO SWEEP TO OPERATING"
+    },
+    {
+     "key": "MOCKCO0008-7",
+     "entryId": "MOCKCO0008",
+     "bookingOffset": -21,
+     "valueOffset": -21,
+     "cents": 52500,
+     "cd": "CREDIT",
+     "remittance": "CCM-8NWD TOPUP"
+    },
+    {
+     "key": "MOCKCO0009-8",
+     "entryId": "MOCKCO0009",
+     "bookingOffset": -19,
+     "valueOffset": -19,
+     "cents": 73000,
+     "cd": "CREDIT",
+     "remittance": "CCM-5HTR TOPUP"
+    },
+    {
+     "key": "MOCKCO0010-9",
+     "entryId": "MOCKCO0010",
+     "bookingOffset": -17,
+     "valueOffset": -17,
+     "cents": 74500,
+     "cd": "CREDIT",
+     "remittance": "CCM-6VZE DUES"
+    },
+    {
+     "key": "MOCKCO0011-10",
+     "entryId": "MOCKCO0011",
+     "bookingOffset": -16,
+     "valueOffset": -16,
+     "cents": 22000,
+     "cd": "CREDIT",
+     "remittance": "CCM-8NWD TOPUP"
+    },
+    {
+     "key": "MOCKCO0012-11",
+     "entryId": "MOCKCO0012",
+     "bookingOffset": -15,
+     "valueOffset": -15,
+     "cents": 1500000,
+     "cd": "DEBIT",
+     "remittance": "DEMO SWEEP TO OPERATING"
+    },
+    {
+     "key": "MOCKCO0013-12",
+     "entryId": "MOCKCO0013",
+     "bookingOffset": -14,
+     "valueOffset": -14,
+     "cents": 30500,
+     "cd": "CREDIT",
+     "remittance": "CCM-5HTR TOPUP"
+    },
+    {
+     "key": "MOCKCO0014-13",
+     "entryId": "MOCKCO0014",
+     "bookingOffset": -14,
+     "valueOffset": -14,
+     "cents": 6500,
+     "cd": "DEBIT",
+     "remittance": "#MONTHLY ACCOUNT FEE"
+    },
+    {
+     "key": "MOCKCO0015-14",
+     "entryId": "MOCKCO0015",
+     "bookingOffset": -13,
+     "valueOffset": -13,
+     "cents": 30500,
+     "cd": "CREDIT",
+     "remittance": "CCM-8NWD TOPUP"
+    },
+    {
+     "key": "MOCKCO0016-15",
+     "entryId": "MOCKCO0016",
+     "bookingOffset": -12,
+     "valueOffset": -12,
+     "cents": 30000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-4321",
+     "endToEndId": "MOCKE2E-CC-ORDER-4321"
+    },
+    {
+     "key": "MOCKCO0017-16",
+     "entryId": "MOCKCO0017",
+     "bookingOffset": -12,
+     "valueOffset": -12,
+     "cents": 30000,
+     "cd": "CREDIT",
+     "remittance": "CC-ORDER-4322",
+     "endToEndId": "MOCKE2E-CC-ORDER-4322"
+    },
+    {
+     "key": "MOCKCO0018-17",
+     "entryId": "MOCKCO0018",
+     "bookingOffset": -9,
+     "valueOffset": -9,
+     "cents": 40000,
+     "cd": "CREDIT",
+     "remittance": "CCM-5HTR TOPUP"
+    },
+    {
+     "key": "MOCKCO0019-18",
+     "entryId": "MOCKCO0019",
+     "bookingOffset": -8,
+     "valueOffset": -8,
+     "cents": 53500,
+     "cd": "CREDIT",
+     "remittance": "CCM-3MPA TOPUP"
+    },
+    {
+     "key": "MOCKCO0020-19",
+     "entryId": "MOCKCO0020",
+     "bookingOffset": -8,
+     "valueOffset": -8,
+     "cents": 1500000,
+     "cd": "DEBIT",
+     "remittance": "DEMO SWEEP TO OPERATING"
+    },
+    {
+     "key": "MOCKCO0021-20",
+     "entryId": "MOCKCO0021",
+     "bookingOffset": -7,
+     "valueOffset": -7,
+     "cents": 38500,
+     "cd": "CREDIT",
+     "remittance": "CCM-8NWD SUBS"
+    },
+    {
+     "key": "MOCKCO0022-21",
+     "entryId": "MOCKCO0022",
+     "bookingOffset": -6,
+     "valueOffset": -6,
+     "cents": 64500,
+     "cd": "CREDIT",
+     "remittance": "CCM-7Q4X TOPUP"
+    },
+    {
+     "key": "MOCKCO0023-22",
+     "entryId": "MOCKCO0023",
+     "bookingOffset": -4,
+     "valueOffset": -4,
+     "cents": 44000,
+     "cd": "CREDIT",
+     "remittance": "CCM-2B9K DUES"
+    },
+    {
+     "key": "MOCKCO0024-23",
+     "entryId": "MOCKCO0024",
+     "bookingOffset": -3,
+     "valueOffset": -3,
+     "cents": 73500,
+     "cd": "CREDIT",
+     "remittance": "CCM-6VZE DUES"
+    }
+   ]
+  },
+  {
+   "step": 2,
+   "description": "Today, a late item for yesterday and a reversal (if any)",
+   "entries": [
+    {
+     "key": "MOCKCO0025-0",
+     "entryId": "MOCKCO0025",
+     "bookingOffset": 0,
+     "valueOffset": 0,
+     "cents": 35000,
+     "cd": "CREDIT",
+     "remittance": "CCM-2B9K DUES"
+    },
+    {
+     "key": "MOCKCO0026-1",
+     "entryId": "MOCKCO0026",
+     "bookingOffset": 0,
+     "valueOffset": 0,
+     "cents": 990,
+     "cd": "DEBIT",
+     "remittance": "#CARD TRANSACTION FEES"
+    }
+   ]
+  }
+ ]
+}

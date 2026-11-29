@@ -62,6 +62,12 @@ Parameters:
   PollSchedule:
     Type: String
     Default: rate(5 minutes)
+  BackfillDays:
+    Type: Number
+    Default: 7
+    MinValue: 1
+    MaxValue: 31
+    Description: How many days back an account's first poll reads.
   PollIntervalSeconds:
     Type: Number
     Default: 300
@@ -391,6 +397,7 @@ Resources:
         Variables:
           MOCK_FEED_ALLOWED: !If [MockOn, "true", "false"]
           POLL_INTERVAL_SECONDS: !Ref PollIntervalSeconds
+          BACKFILL_DAYS: !Ref BackfillDays
           FNB_LIVE_CALLS_ENABLED: !Ref FnbLiveCalls
           FNB_BASE_URL: !Ref FnbBaseUrl
           FNB_TOKEN_URL: !Ref FnbTokenUrl

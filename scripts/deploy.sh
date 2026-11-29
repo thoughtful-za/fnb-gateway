@@ -7,7 +7,7 @@
 # account-specific is stored in the repo: the account id and caller ARN are read at deploy time.
 # Optional env: ALLOWED_PRINCIPALS, C3_PRINCIPALS, SMOKE_PRINCIPALS (comma-separated ARNs),
 # CUSTOM_DOMAIN + CERT_ARN, WEBHOOK_DELIVERY (disabled|dry_run|live), DEPLOY_BUCKET,
-# C3_WEBHOOK_URL, FNB_BASE_URL, FNB_TOKEN_URL. Put them in infra/$STAGE.env (gitignored).
+# C3_WEBHOOK_URL, FNB_BASE_URL, FNB_TOKEN_URL, BACKFILL_DAYS. Put them in infra/$STAGE.env (gitignored).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -67,6 +67,7 @@ PARAMS=(
   "AllowedPrincipalArns=$ALLOWED"
   "WebhookDelivery=${WEBHOOK_DELIVERY:-dry_run}"
 )
+[[ -n "${BACKFILL_DAYS:-}" ]] && PARAMS+=("BackfillDays=$BACKFILL_DAYS")
 [[ -n "${C3_WEBHOOK_URL:-}" ]] && PARAMS+=("C3WebhookUrl=$C3_WEBHOOK_URL")
 [[ -n "${FNB_BASE_URL:-}" ]] && PARAMS+=("FnbBaseUrl=$FNB_BASE_URL")
 [[ -n "${FNB_TOKEN_URL:-}" ]] && PARAMS+=("FnbTokenUrl=$FNB_TOKEN_URL")

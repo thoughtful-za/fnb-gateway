@@ -58,6 +58,8 @@ pub struct Amend {
 pub fn scenario(name: &str) -> Option<Scenario> {
     let raw = match name {
         "basic" => include_str!("../../../fixtures/mock/basic.json"),
+        "demo-operating" => include_str!("../../../fixtures/mock/demo-operating.json"),
+        "demo-collections" => include_str!("../../../fixtures/mock/demo-collections.json"),
         _ => return None,
     };
     serde_json::from_str(raw).ok()
@@ -181,5 +183,36 @@ mod tests {
             key = p.last_item_key;
         }
         assert_eq!(n, 9);
+    }
+
+    #[test]
+    fn demo_scenarios_are_labelled_and_balances_chain() {
+        let anchor = NaiveDate::from_ymd_opt(2026, 11, 29).unwrap();
+        for name in ["demo-operating", "demo-collections"] {
+            let s = scenario(name).unwrap();
+            assert_eq!(s.label, MOCK_LABEL);
+            let e1 = materialise(&s, anchor, 1);
+            let e2 = materialise(&s, anchor, 2);
+            assert!(e2.len() > e1.len());
+            // Step 2 only appends: everything seen in step 1 is unchanged.
+            assert_eq!(e1[..], e2[..e1.len()]);
+            let mut bal = s.opening_balance_cents;
+            for e in &e2 {
+                let amt = crate::money::parse_cents(
+                    e.amount.as_ref().unwrap().amount.as_deref().unwrap(),
+                )
+                .unwrap();
+                bal += if e.credit_debit_indicator.as_deref() == Some("CREDIT") {
+                    amt
+                } else {
+                    -amt
+                };
+                let av = e.availability.as_ref().unwrap();
+                assert_eq!(
+                    crate::money::parse_cents(av.amount.as_deref().unwrap()).unwrap(),
+                    bal.abs()
+                );
+            }
+        }
     }
 }
