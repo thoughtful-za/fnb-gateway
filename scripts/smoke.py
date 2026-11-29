@@ -5,6 +5,7 @@
 
 The caller's credentials must be one of the stage's SmokePrincipalArns. Sandbox only.
 """
+import datetime
 import json
 import os
 import sys
@@ -88,7 +89,9 @@ check("GET /v1/health", s == 200 and b["status"] == "ok", b)
 s, b = get("/v1/accounts")
 check("GET /v1/accounts lists the mock account only", s == 200 and [a["accountId"] for a in b["items"]] == [acc], b)
 anchor = r2["mock"]["anchorDate"]
-q = qs({"fromDate": "2026-01-01", "toDate": "2027-12-31"})
+# Stay inside the API's range limits (93 days for search) relative to the scenario anchor.
+start = (datetime.date.fromisoformat(anchor) - datetime.timedelta(days=60)).isoformat()
+q = qs({"fromDate": start, "toDate": anchor})
 s, b = get(f"/v1/accounts/{acc}/transactions?{q}")
 items = b.get("items", []) if isinstance(b, dict) else []
 check("list transactions", s == 200 and len(items) >= 9, (s, len(items)))
@@ -103,11 +106,11 @@ s, b = get("/v1/transactions/gt_00000000000000000000000000")
 check("unknown id is 404", s == 404, s)
 s, b = get(f"/v1/accounts/acc_NOTYOURS/transactions?{q}")
 check("out-of-scope account is 404", s == 404, s)
-s, b = get("/v1/transactions?" + qs({"reference": "C3 PQ7R 15", "fromDate": "2026-01-01", "toDate": anchor}))
+s, b = get("/v1/transactions?" + qs({"reference": "C3 PQ7R 15", "fromDate": start, "toDate": anchor}))
 check("search exact (normalised) finds the credit", s == 200 and any(t["creditDebit"] == "CREDIT" for t in b["items"]), b)
-s, b = get("/v1/transactions?" + qs({"reference": "c3-ab2k-1", "match": "contains", "amountCents": 25000, "fromDate": "2026-01-01", "toDate": anchor}))
+s, b = get("/v1/transactions?" + qs({"reference": "c3-ab2k-1", "match": "contains", "amountCents": 25000, "fromDate": start, "toDate": anchor}))
 check("search contains + amountCents", s == 200 and len(b["items"]) >= 1 and all(t["amount"]["cents"] == 25000 for t in b["items"]), b)
-s, b = get("/v1/transactions?reference=MOCKE2E0001&fromDate=2026-01-01&toDate=" + anchor)
+s, b = get("/v1/transactions?reference=MOCKE2E0001&fromDate=" + start + "&toDate=" + anchor)
 rev = [t for t in b.get("items", []) if t["reversal"]["suspected"]] if s == 200 else []
 check("reversal annotated with matchBasis, confidence, candidates", rev and all(t["reversal"]["confidence"] and t["reversal"]["matchBasis"] for t in rev), b)
 s, b = get("/v1/sync-status")
