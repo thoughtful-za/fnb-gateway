@@ -62,6 +62,12 @@ Parameters:
   PollSchedule:
     Type: String
     Default: rate(5 minutes)
+  BackfillDays:
+    Type: Number
+    Default: 7
+    MinValue: 1
+    MaxValue: 31
+    Description: How many days back an account's first poll reads.
   PollIntervalSeconds:
     Type: Number
     Default: 300
@@ -85,6 +91,7 @@ Conditions:
   HasDomain: !And
     - !Not [!Equals [!Ref CustomDomainName, ""]]
     - !Not [!Equals [!Ref CertificateArn, ""]]
+  HasC3: !Not [!Equals [!Ref C3PrincipalArns, ""]]
   MockOn: !And
     - !Equals [!Ref Stage, sandbox]
     - !Equals [!Ref MockFeed, "true"]
@@ -218,6 +225,23 @@ Resources:
         PasswordLength: 64
         ExcludePunctuation: true
 
+  # c3 fetches its copy of the HMAC key itself (no key in chat). Only the configured c3
+  # principals may read this one secret; it uses the AWS-managed Secrets Manager key.
+  C3WebhookSecretPolicy:
+    Type: AWS::SecretsManager::ResourcePolicy
+    Condition: HasC3
+    Properties:
+      SecretId: !Ref C3WebhookSecret
+      BlockPublicPolicy: true
+      ResourcePolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: C3ReadWebhookKey
+            Effect: Allow
+            Principal: { AWS: !Split [",", !Ref C3PrincipalArns] }
+            Action: secretsmanager:GetSecretValue
+            Resource: "*"
+
   AlertTopic:
     Type: AWS::SNS::Topic
     Properties:
@@ -337,6 +361,15 @@ Resources:
               Principal: { AWS: !Ref AllowedPrincipalArns }
               Action: execute-api:Invoke
               Resource: execute-api:/*
+            # Explicit deny for everyone else, so an identity policy elsewhere in the account
+            # can never open the API to an unlisted principal.
+            - Effect: Deny
+              Principal: "*"
+              Action: execute-api:Invoke
+              Resource: execute-api:/*
+              Condition:
+                StringNotEquals:
+                  aws:PrincipalArn: !Ref AllowedPrincipalArns
 
   ApiFunction:
     Type: AWS::Serverless::Function
@@ -364,6 +397,7 @@ Resources:
         Variables:
           MOCK_FEED_ALLOWED: !If [MockOn, "true", "false"]
           POLL_INTERVAL_SECONDS: !Ref PollIntervalSeconds
+          BACKFILL_DAYS: !Ref BackfillDays
           FNB_LIVE_CALLS_ENABLED: !Ref FnbLiveCalls
           FNB_BASE_URL: !Ref FnbBaseUrl
           FNB_TOKEN_URL: !Ref FnbTokenUrl
