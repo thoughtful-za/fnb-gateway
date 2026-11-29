@@ -304,6 +304,10 @@ Resources:
                   - !Sub "${TransactionsTable.Arn}/index/*"
                   - !GetAtt EventsTable.Arn
                   - !GetAtt MetaTable.Arn
+              # webhook_replay only: read one delivery and put it back as pending.
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem]
+                Resource: !GetAtt DeliveriesTable.Arn
               - Effect: Allow
                 Action: secretsmanager:GetSecretValue
                 Resource: [!Ref FnbCredentialsSecret, !Ref FnbTokensSecret]
