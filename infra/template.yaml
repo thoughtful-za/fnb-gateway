@@ -99,6 +99,8 @@ Globals:
       Variables:
         STAGE: !Ref Stage
         RELEASE: !Ref Release
+        # Routes are /v1/...; strip the REST stage name so execute-api and the custom domain match.
+        AWS_LAMBDA_HTTP_IGNORE_STAGE_IN_PATH: "true"
         RUST_LOG: info
         TABLE_TRANSACTIONS: !Ref TransactionsTable
         TABLE_EVENTS: !Ref EventsTable

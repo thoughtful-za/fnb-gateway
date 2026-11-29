@@ -35,6 +35,11 @@ else:
 results = []
 
 
+def qs(d):
+    # %20 for spaces, matching the SigV4 canonical query string.
+    return urllib.parse.urlencode(d, quote_via=urllib.parse.quote)
+
+
 def check(name, cond, detail=""):
     results.append((name, bool(cond)))
     print(("PASS " if cond else "FAIL ") + name + (f"  ({detail})" if detail and not cond else ""))
@@ -83,7 +88,7 @@ check("GET /v1/health", s == 200 and b["status"] == "ok", b)
 s, b = get("/v1/accounts")
 check("GET /v1/accounts lists the mock account only", s == 200 and [a["accountId"] for a in b["items"]] == [acc], b)
 anchor = r2["mock"]["anchorDate"]
-q = urllib.parse.urlencode({"fromDate": "2026-01-01", "toDate": "2027-12-31"})
+q = qs({"fromDate": "2026-01-01", "toDate": "2027-12-31"})
 s, b = get(f"/v1/accounts/{acc}/transactions?{q}")
 items = b.get("items", []) if isinstance(b, dict) else []
 check("list transactions", s == 200 and len(items) >= 9, (s, len(items)))
@@ -98,9 +103,9 @@ s, b = get("/v1/transactions/gt_00000000000000000000000000")
 check("unknown id is 404", s == 404, s)
 s, b = get(f"/v1/accounts/acc_NOTYOURS/transactions?{q}")
 check("out-of-scope account is 404", s == 404, s)
-s, b = get("/v1/transactions?" + urllib.parse.urlencode({"reference": "C3 PQ7R 15", "fromDate": "2026-01-01", "toDate": anchor}))
+s, b = get("/v1/transactions?" + qs({"reference": "C3 PQ7R 15", "fromDate": "2026-01-01", "toDate": anchor}))
 check("search exact (normalised) finds the credit", s == 200 and any(t["creditDebit"] == "CREDIT" for t in b["items"]), b)
-s, b = get("/v1/transactions?" + urllib.parse.urlencode({"reference": "c3-ab2k-1", "match": "contains", "amountCents": 25000, "fromDate": "2026-01-01", "toDate": anchor}))
+s, b = get("/v1/transactions?" + qs({"reference": "c3-ab2k-1", "match": "contains", "amountCents": 25000, "fromDate": "2026-01-01", "toDate": anchor}))
 check("search contains + amountCents", s == 200 and len(b["items"]) >= 1 and all(t["amount"]["cents"] == 25000 for t in b["items"]), b)
 s, b = get("/v1/transactions?reference=MOCKE2E0001&fromDate=2026-01-01&toDate=" + anchor)
 rev = [t for t in b.get("items", []) if t["reversal"]["suspected"]] if s == 200 else []
