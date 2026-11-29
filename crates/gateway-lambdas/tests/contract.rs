@@ -709,6 +709,47 @@ async fn webhook_dry_run_sends_nothing_and_live_signs_one_event_per_post() {
     // Running again delivers nothing twice.
     let rep2 = d.run_once(now()).await.unwrap();
     assert_eq!(rep2.delivered, 0);
+
+    // An operator replay re-sends exactly the named event, with the same eventId and body.
+    let first = reqs[0].clone();
+    let ev_id = first
+        .headers
+        .get("X-Gateway-Event-Id")
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_string();
+    let out = w
+        .poller
+        .handle(
+            json!({"action": "webhook_replay", "consumerId": "c3", "eventIds": [ev_id, "ev_UNKNOWN"]}),
+            now(),
+            "t",
+        )
+        .await
+        .unwrap();
+    assert_eq!(out["requeued"].as_array().unwrap().len(), 1);
+    assert_eq!(out["missing"][0], "ev_UNKNOWN");
+    let rep3 = d.run_once(now()).await.unwrap();
+    assert_eq!(rep3.delivered, 1);
+    let reqs = server.received_requests().await.unwrap();
+    let last = reqs.last().unwrap();
+    assert_eq!(last.body, first.body);
+    assert_eq!(
+        last.headers.get("X-Gateway-Event-Id"),
+        first.headers.get("X-Gateway-Event-Id")
+    );
+    // Replays are capped.
+    let many: Vec<String> = (0..11).map(|i| format!("ev_{i}")).collect();
+    assert!(w
+        .poller
+        .handle(
+            json!({"action": "webhook_replay", "consumerId": "c3", "eventIds": many}),
+            now(),
+            "t"
+        )
+        .await
+        .is_err());
 }
 
 #[tokio::test]
