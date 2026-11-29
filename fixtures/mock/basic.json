@@ -1,0 +1,31 @@
+{
+  "name": "basic",
+  "label": "SYNTHETIC MOCK FEED - sandbox only, not real bank data",
+  "openingBalanceCents": 1000000,
+  "steps": [
+    {
+      "step": 1,
+      "description": "Member credits (including a legitimate identical pair), a supplier debit, an unreferenced credit and a future-dated credit",
+      "entries": [
+        { "key": "c1", "entryId": "MOCK0001", "bookingOffset": -3, "valueOffset": -3, "cents": 25000, "cd": "CREDIT", "remittance": "c3-ab2k-14" },
+        { "key": "c2a", "entryId": "MOCK0002", "bookingOffset": -2, "valueOffset": -2, "cents": 10000, "cd": "CREDIT", "remittance": "c3-ab2k-1" },
+        { "key": "c2b", "entryId": "MOCK0002", "bookingOffset": -2, "valueOffset": -2, "cents": 10000, "cd": "CREDIT", "remittance": "c3-ab2k-1" },
+        { "key": "d1", "entryId": "MOCK0003", "bookingOffset": -2, "valueOffset": -2, "cents": 150000, "cd": "DEBIT", "remittance": "MOCK SUPPLIER PAYMENT" },
+        { "key": "c3", "entryId": "MOCK0004", "bookingOffset": -1, "valueOffset": -1, "cents": 50000, "cd": "CREDIT", "remittance": "C3 PQ7R 15", "endToEndId": "MOCKE2E0001" },
+        { "key": "c4", "entryId": "MOCK0005", "bookingOffset": -1, "valueOffset": -1, "cents": 7500, "cd": "CREDIT", "remittance": "" },
+        { "key": "c5", "entryId": "MOCK0006", "bookingOffset": 0, "valueOffset": 2, "cents": 32000, "cd": "CREDIT", "remittance": "c3-mn3x-16" }
+      ]
+    },
+    {
+      "step": 2,
+      "description": "Reversal of the C3 PQ7R 15 credit, a late arrival on an already covered day, and an amended availability on an existing entry",
+      "entries": [
+        { "key": "r1", "entryId": "MOCK0007", "bookingOffset": 0, "valueOffset": 0, "cents": 50000, "cd": "DEBIT", "remittance": "REVERSAL C3 PQ7R 15", "endToEndId": "MOCKE2E0001" },
+        { "key": "l1", "entryId": "MOCK0008", "bookingOffset": -2, "valueOffset": -2, "cents": 6000, "cd": "CREDIT", "remittance": "c3-zz9a-17" }
+      ],
+      "amend": [
+        { "key": "c4", "availabilityDeltaCents": 100 }
+      ]
+    }
+  ]
+}
