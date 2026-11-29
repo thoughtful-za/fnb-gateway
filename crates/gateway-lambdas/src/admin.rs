@@ -6,6 +6,8 @@
 //! - `{"action":"mock_replay","step":1,"scenario":"basic"}`: set a mock scenario's step
 //!   (anchored on today) and poll its account immediately. Refused outside sandbox.
 //! - `{"action":"set_webhook_mode","consumerId":"c3","mode":"live|dry_run|disabled"}`
+//! - `{"action":"webhook_replay","consumerId":"c3","eventIds":["ev_…"]}`: re-queue up to
+//!   10 existing deliveries (same eventId and body) for the dispatcher's next run.
 //! - `{"action":"status"}`
 //!
 //! Everything runs under the poller lease, so the poller stays the single event writer.
@@ -126,6 +128,7 @@ impl Poller {
             Some("seed") => self.seed(now).await,
             Some("mock_replay") => self.mock_replay(&event, now).await,
             Some("set_webhook_mode") => self.set_webhook_mode(&event).await,
+            Some("webhook_replay") => self.webhook_replay(&event, now).await,
             Some("status") => {
                 let mut out = Vec::new();
                 for a in self.store.list_accounts().await? {
@@ -331,5 +334,42 @@ impl Poller {
         Ok(
             json!({"consumerId": id, "mode": mode, "note": "the stage WEBHOOK_DELIVERY setting still caps this"}),
         )
+    }
+
+    /// Re-queues a few existing deliveries. The dispatcher sends them on its next run with the
+    /// same eventId and body; consumers dedupe on eventId. Capped so it can't flood anyone.
+    async fn webhook_replay(&self, ev: &Value, now: DateTime<Utc>) -> anyhow::Result<Value> {
+        const MAX_REPLAY: usize = 10;
+        let consumer = ev.get("consumerId").and_then(Value::as_str).unwrap_or("");
+        let ids: Vec<String> = ev
+            .get("eventIds")
+            .and_then(Value::as_array)
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default();
+        if ids.is_empty() || ids.len() > MAX_REPLAY {
+            anyhow::bail!("eventIds must list 1..{MAX_REPLAY} event ids");
+        }
+        let mut requeued = Vec::new();
+        let mut missing = Vec::new();
+        for id in ids {
+            match self.store.get_delivery(consumer, &id).await? {
+                Some(mut d) => {
+                    d.status = gateway_store::DeliveryStatus::Pending;
+                    d.attempts = 0;
+                    d.created_at = now.timestamp();
+                    d.next_attempt_at = now.timestamp();
+                    d.last_error = None;
+                    d.last_status = None;
+                    self.store.put_delivery(&d).await?;
+                    requeued.push(id);
+                }
+                None => missing.push(id),
+            }
+        }
+        Ok(json!({"consumerId": consumer, "requeued": requeued, "missing": missing}))
     }
 }
