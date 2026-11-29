@@ -1,0 +1,506 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  FNB Gateway: pulls FNB/RMB Transaction History, stores every bank transaction, and serves the
+  internal consumer API v1 (SigV4) plus signed webhooks. One stack per stage
+  (fnb-gateway-sandbox, fnb-gateway-prod). All resource names start with fnb-gateway-.
+
+Parameters:
+  Stage:
+    Type: String
+    AllowedValues: [sandbox, prod]
+    Default: sandbox
+  Release:
+    Type: String
+    Default: unreleased
+    Description: Release tag (or git describe) of the commit being deployed. Shown in /v1/health and stack tags.
+  MockFeed:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "false"
+    Description: Labelled synthetic feed. Sandbox only; the Rules section rejects it for prod.
+  AllowedPrincipalArns:
+    Type: CommaDelimitedList
+    Description: IAM principals allowed to invoke the API (resource policy). c3's rest function role goes here.
+  C3PrincipalArns:
+    Type: String
+    Default: ""
+    Description: Comma-separated IAM role or user ARNs mapped to consumer c3. Empty until c3 shares its role ARN.
+  SmokePrincipalArns:
+    Type: String
+    Default: ""
+    Description: Comma-separated principals mapped to the sandbox smoke-test consumer.
+  WebhookDelivery:
+    Type: String
+    AllowedValues: [disabled, dry_run, live]
+    Default: dry_run
+    Description: Stage-wide cap on webhook delivery. dry_run signs and records but never sends.
+  C3WebhookUrl:
+    Type: String
+    Default: ""
+    Description: c3 webhook endpoint, supplied at deploy time (not kept in the repo). Empty disables c3 webhooks.
+  C3WebhookKeyId:
+    Type: String
+    Default: c3-sandbox-1
+  FnbLiveCalls:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "false"
+    Description: Must stay false until RMB sandbox credentials are in the credentials secret.
+  FnbBaseUrl:
+    Type: String
+    Default: ""
+    Description: Bank API base URL, supplied at deploy time or in the credentials secret.
+  FnbTokenUrl:
+    Type: String
+    Default: ""
+    Description: Bank OAuth token URL, supplied at deploy time or in the credentials secret.
+  FnbCredentialsSecretName:
+    Type: String
+    Default: fnb-gateway/fnb-credentials
+    AllowedPattern: "^fnb-gateway/.+"
+  PollSchedule:
+    Type: String
+    Default: rate(5 minutes)
+  PollIntervalSeconds:
+    Type: Number
+    Default: 300
+  CustomDomainName:
+    Type: String
+    Default: ""
+    Description: For example fnb.thought.bz. Leave empty until the ACM certificate is ISSUED.
+  CertificateArn:
+    Type: String
+    Default: ""
+    Description: Regional ACM certificate in this region for CustomDomainName.
+
+Rules:
+  MockFeedSandboxOnly:
+    RuleCondition: !Not [!Equals [!Ref Stage, sandbox]]
+    Assertions:
+      - Assert: !Equals [!Ref MockFeed, "false"]
+        AssertDescription: The synthetic mock feed can only be enabled in the sandbox stage.
+
+Conditions:
+  HasDomain: !And
+    - !Not [!Equals [!Ref CustomDomainName, ""]]
+    - !Not [!Equals [!Ref CertificateArn, ""]]
+  MockOn: !And
+    - !Equals [!Ref Stage, sandbox]
+    - !Equals [!Ref MockFeed, "true"]
+
+Globals:
+  Function:
+    Runtime: provided.al2023
+    Architectures: [arm64]
+    Handler: bootstrap
+    MemorySize: 256
+    Environment:
+      Variables:
+        STAGE: !Ref Stage
+        RELEASE: !Ref Release
+        # Routes are /v1/...; strip the REST stage name so execute-api and the custom domain match.
+        AWS_LAMBDA_HTTP_IGNORE_STAGE_IN_PATH: "true"
+        RUST_LOG: info
+        TABLE_TRANSACTIONS: !Ref TransactionsTable
+        TABLE_EVENTS: !Ref EventsTable
+        TABLE_DELIVERIES: !Ref DeliveriesTable
+        TABLE_META: !Ref MetaTable
+
+Resources:
+  # ---------------- Data ----------------
+  TransactionsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub fnb-gateway-${Stage}-transactions
+      BillingMode: PAY_PER_REQUEST
+      DeletionProtectionEnabled: true
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+        - { AttributeName: gtId, AttributeType: S }
+        - { AttributeName: vsk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: byId
+          KeySchema: [{ AttributeName: gtId, KeyType: HASH }]
+          Projection: { ProjectionType: ALL }
+        - IndexName: byValue
+          KeySchema:
+            - { AttributeName: pk, KeyType: HASH }
+            - { AttributeName: vsk, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+
+  EventsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub fnb-gateway-${Stage}-events
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: seq, AttributeType: N }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: seq, KeyType: RANGE }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+
+  DeliveriesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub fnb-gateway-${Stage}-deliveries
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+      AttributeDefinitions:
+        - { AttributeName: consumerId, AttributeType: S }
+        - { AttributeName: eventId, AttributeType: S }
+        - { AttributeName: pendingConsumer, AttributeType: S }
+        - { AttributeName: nextAttemptAt, AttributeType: N }
+      KeySchema:
+        - { AttributeName: consumerId, KeyType: HASH }
+        - { AttributeName: eventId, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: due
+          KeySchema:
+            - { AttributeName: pendingConsumer, KeyType: HASH }
+            - { AttributeName: nextAttemptAt, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+
+  MetaTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub fnb-gateway-${Stage}-meta
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+
+  # ---------------- Secrets ----------------
+  FnbCredentialsSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Ref FnbCredentialsSecretName
+      Description: FNB/RMB client id and secret plus account numbers. Placeholder until RMB issues sandbox credentials. Set out of band; never in the repo.
+      SecretString: '{"status":"placeholder","clientId":"","clientSecret":"","clientAuth":"basic","accounts":{}}'
+
+  FnbTokensSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Sub fnb-gateway/${Stage}/fnb-tokens
+      Description: FNB OAuth token pair, written only by the poller.
+      SecretString: '{"status":"no_tokens"}'
+
+  C3WebhookSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Sub fnb-gateway/${Stage}/webhook-c3
+      Description: HMAC-SHA256 key for webhooks to c3 (UTF-8 bytes of the secret string).
+      GenerateSecretString:
+        PasswordLength: 64
+        ExcludePunctuation: true
+
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub fnb-gateway-${Stage}-alerts
+
+  # ---------------- Logs ----------------
+  ApiLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: !Sub "/aws/lambda/fnb-gateway-${Stage}-api", RetentionInDays: 30 }
+  PollerLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: !Sub "/aws/lambda/fnb-gateway-${Stage}-poller", RetentionInDays: 30 }
+  DispatcherLogs:
+    Type: AWS::Logs::LogGroup
+    Properties: { LogGroupName: !Sub "/aws/lambda/fnb-gateway-${Stage}-dispatcher", RetentionInDays: 30 }
+
+  # ---------------- Roles (least privilege) ----------------
+  ApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub fnb-gateway-${Stage}-api
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{ Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: sts:AssumeRole }]
+      Policies:
+        - PolicyName: api
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub "${ApiLogs.Arn}"
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:Query]
+                Resource:
+                  - !GetAtt TransactionsTable.Arn
+                  - !Sub "${TransactionsTable.Arn}/index/*"
+                  - !GetAtt EventsTable.Arn
+                  - !GetAtt MetaTable.Arn
+
+  PollerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub fnb-gateway-${Stage}-poller
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{ Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: sts:AssumeRole }]
+      Policies:
+        - PolicyName: poller
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub "${PollerLogs.Arn}"
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:Query, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem, dynamodb:ConditionCheckItem]
+                Resource:
+                  - !GetAtt TransactionsTable.Arn
+                  - !Sub "${TransactionsTable.Arn}/index/*"
+                  - !GetAtt EventsTable.Arn
+                  - !GetAtt MetaTable.Arn
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: [!Ref FnbCredentialsSecret, !Ref FnbTokensSecret]
+              - Effect: Allow
+                Action: secretsmanager:PutSecretValue
+                Resource: !Ref FnbTokensSecret
+              - Effect: Allow
+                Action: sns:Publish
+                Resource: !Ref AlertTopic
+
+  DispatcherRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub fnb-gateway-${Stage}-dispatcher
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{ Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: sts:AssumeRole }]
+      Policies:
+        - PolicyName: dispatcher
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub "${DispatcherLogs.Arn}"
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:Query, dynamodb:PutItem]
+                Resource:
+                  - !GetAtt EventsTable.Arn
+                  - !GetAtt MetaTable.Arn
+                  - !GetAtt DeliveriesTable.Arn
+                  - !Sub "${DeliveriesTable.Arn}/index/*"
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref C3WebhookSecret
+              - Effect: Allow
+                Action: sns:Publish
+                Resource: !Ref AlertTopic
+
+  # ---------------- API ----------------
+  Api:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub fnb-gateway-${Stage}
+      StageName: api
+      EndpointConfiguration: { Type: REGIONAL }
+      MethodSettings:
+        - { ResourcePath: "/*", HttpMethod: "*", ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 }
+      Auth:
+        DefaultAuthorizer: AWS_IAM
+        InvokeRole: NONE
+        ResourcePolicy:
+          CustomStatements:
+            - Effect: Allow
+              Principal: { AWS: !Ref AllowedPrincipalArns }
+              Action: execute-api:Invoke
+              Resource: execute-api:/*
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: ApiLogs
+    Properties:
+      FunctionName: !Sub fnb-gateway-${Stage}-api
+      CodeUri: .artifacts/api/
+      Role: !GetAtt ApiRole.Arn
+      Timeout: 29
+      Events:
+        Proxy:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Path: "/{proxy+}", Method: ANY }
+
+  PollerFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: PollerLogs
+    Properties:
+      FunctionName: !Sub fnb-gateway-${Stage}-poller
+      CodeUri: .artifacts/poller/
+      Role: !GetAtt PollerRole.Arn
+      Timeout: 230
+      ReservedConcurrentExecutions: 2
+      Environment:
+        Variables:
+          MOCK_FEED_ALLOWED: !If [MockOn, "true", "false"]
+          POLL_INTERVAL_SECONDS: !Ref PollIntervalSeconds
+          FNB_LIVE_CALLS_ENABLED: !Ref FnbLiveCalls
+          FNB_BASE_URL: !Ref FnbBaseUrl
+          FNB_TOKEN_URL: !Ref FnbTokenUrl
+          FNB_CREDENTIALS_SECRET: !Ref FnbCredentialsSecret
+          FNB_TOKENS_SECRET: !Ref FnbTokensSecret
+          C3_PRINCIPALS: !Ref C3PrincipalArns
+          SMOKE_PRINCIPALS: !Ref SmokePrincipalArns
+          C3_WEBHOOK_URL: !Ref C3WebhookUrl
+          C3_WEBHOOK_SECRET_ID: !Ref C3WebhookSecret
+          C3_WEBHOOK_KEY_ID: !Ref C3WebhookKeyId
+          ALERT_TOPIC_ARN: !Ref AlertTopic
+      Events:
+        Poll:
+          Type: Schedule
+          Properties:
+            Name: !Sub fnb-gateway-${Stage}-poll
+            Schedule: !Ref PollSchedule
+            Input: '{"action":"poll"}'
+
+  DispatcherFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: DispatcherLogs
+    Properties:
+      FunctionName: !Sub fnb-gateway-${Stage}-dispatcher
+      CodeUri: .artifacts/dispatcher/
+      Role: !GetAtt DispatcherRole.Arn
+      Timeout: 120
+      ReservedConcurrentExecutions: 1
+      Environment:
+        Variables:
+          WEBHOOK_DELIVERY: !Ref WebhookDelivery
+          ALERT_TOPIC_ARN: !Ref AlertTopic
+      Events:
+        Dispatch:
+          Type: Schedule
+          Properties:
+            Name: !Sub fnb-gateway-${Stage}-dispatch
+            Schedule: rate(1 minute)
+
+  # ---------------- Custom domain (only once the certificate is ISSUED) ----------------
+  CustomDomain:
+    Type: AWS::ApiGateway::DomainName
+    Condition: HasDomain
+    Properties:
+      DomainName: !Ref CustomDomainName
+      RegionalCertificateArn: !Ref CertificateArn
+      EndpointConfiguration: { Types: [REGIONAL] }
+      SecurityPolicy: TLS_1_2
+
+  CustomDomainMapping:
+    Type: AWS::ApiGateway::BasePathMapping
+    Condition: HasDomain
+    Properties:
+      DomainName: !Ref CustomDomain
+      RestApiId: !Ref Api
+      Stage: !Ref Api.Stage
+
+  # ---------------- Alarms ----------------
+  PollerAlertFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref PollerLogs
+      FilterPattern: '"ALERT"'
+      MetricTransformations: [{ MetricName: !Sub "fnb-gateway-${Stage}-alerts", MetricNamespace: FnbGateway, MetricValue: "1" }]
+  DispatcherAlertFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref DispatcherLogs
+      FilterPattern: '"ALERT"'
+      MetricTransformations: [{ MetricName: !Sub "fnb-gateway-${Stage}-alerts", MetricNamespace: FnbGateway, MetricValue: "1" }]
+  AlertsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub fnb-gateway-${Stage}-alerts
+      AlarmDescription: reauth_required, consent_revoked or a webhook dead letter was logged.
+      Namespace: FnbGateway
+      MetricName: !Sub "fnb-gateway-${Stage}-alerts"
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+  PollerErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub fnb-gateway-${Stage}-poller-errors
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref PollerFunction }]
+      Statistic: Sum
+      Period: 900
+      EvaluationPeriods: 1
+      Threshold: 3
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+  DispatcherErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub fnb-gateway-${Stage}-dispatcher-errors
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref DispatcherFunction }]
+      Statistic: Sum
+      Period: 900
+      EvaluationPeriods: 1
+      Threshold: 3
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+
+Outputs:
+  ApiEndpoint:
+    Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/api"
+  ApiId:
+    Value: !Ref Api
+  PollerFunctionName:
+    Value: !Ref PollerFunction
+  DispatcherFunctionName:
+    Value: !Ref DispatcherFunction
+  C3WebhookSecretName:
+    Value: !Sub fnb-gateway/${Stage}/webhook-c3
+  FnbCredentialsSecretName:
+    Value: !Ref FnbCredentialsSecretName
+  AlertTopicArn:
+    Value: !Ref AlertTopic
+  MockFeedEnabled:
+    Value: !If [MockOn, "true", "false"]
+  CustomDomainUrl:
+    Condition: HasDomain
+    Value: !Sub "https://${CustomDomainName}"
+  RegionalDomainName:
+    Condition: HasDomain
+    Description: Point the fnb.thought.bz alias (A/AAAA) record here.
+    Value: !GetAtt CustomDomain.RegionalDomainName
+  RegionalHostedZoneId:
+    Condition: HasDomain
+    Value: !GetAtt CustomDomain.RegionalHostedZoneId

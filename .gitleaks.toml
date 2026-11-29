@@ -1,0 +1,42 @@
+# Secret scan configuration. Extends the gitleaks default rules with checks for things this
+# repo must never contain: real AWS account ids inside ARNs and FNB-style account numbers.
+# The only allowed values are the documented placeholders used in tests and fixtures.
+
+title = "fnb-gateway"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "aws-account-id-in-arn"
+description = "AWS account id inside an ARN (pass it as a parameter or read it at deploy time instead)"
+regex = '''arn:aws[a-z-]*:[a-z0-9-]*:[a-z0-9-]*:(\d{12}):'''
+secretGroup = 1
+keywords = ["arn:aws"]
+
+[[rules]]
+id = "aws-account-id-assignment"
+description = "AWS account id assigned to a variable or key"
+regex = '''(?i)(?:account[_-]?id|aws[_-]?account)["']?\s*[:=]\s*["']?(\d{12})\b'''
+secretGroup = 1
+keywords = ["account"]
+
+[[rules]]
+id = "fnb-account-number"
+description = "Looks like an FNB account number (11 digits starting 62); keep real ones in Secrets Manager only"
+regex = '''\b(62\d{9})\b'''
+secretGroup = 1
+keywords = ["62"]
+
+[allowlist]
+description = "Documented placeholders only"
+regexTarget = "match"
+regexes = [
+  '''111122223333''',   # AWS documentation example account id, used in tests
+  '''123456789012''',   # AWS documentation example account id
+  '''62000000001''',    # synthetic account number in fnb-client tests
+  '''62001231234''',    # example from the RMB OpenAPI file, used in a masking test
+]
+paths = [
+  '''Cargo\.lock''',
+]

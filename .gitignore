@@ -2,3 +2,6 @@ target/
 .aws-sam/
 *.env
 .env*
+infra/.artifacts/
+__pycache__/
+*.pyc

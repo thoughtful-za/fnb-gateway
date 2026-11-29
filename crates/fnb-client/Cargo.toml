@@ -1,0 +1,24 @@
+[package]
+name = "fnb-client"
+description = "RMB/FNB Transaction History API v2 client: OAuth tokens with single-flight refresh, paging, retry policy. No AWS dependencies."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+gateway-core.workspace = true
+async-trait.workspace = true
+chrono.workspace = true
+rand.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+wiremock.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
