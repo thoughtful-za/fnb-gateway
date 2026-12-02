@@ -117,3 +117,12 @@ endpoints) are supplied at deploy time and are never committed.
 ## Security
 
 See [SECURITY.md](SECURITY.md) to report a vulnerability.
+
+## Licence
+
+Released under the [MIT Licence](LICENSE). Copyright (c) 2026 Thought (Pty) Ltd.
+
+You may use, copy, change and share this code, including to build and run your own service, as long as you keep
+the copyright and licence notice. It comes with no warranty. FNB Gateway is our own internal service: we do not
+offer it, or access to our deployment, to others. If you run your own copy, you need your own agreement and
+credentials with FNB, and you are responsible for running it securely and lawfully.
