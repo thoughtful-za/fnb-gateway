@@ -1,5 +1,7 @@
 # fnb-gateway
 
+Docs: [thought.bz/fnb](https://thought.bz/fnb)
+
 A read-only gateway between First National Bank (FNB / RMB Corporate Banking) and the internal
 services of Thought (Pty) Ltd. It pulls the company's bank transaction history, stores every
 transaction once, and lets internal services (starting with ChingChing.Club) read it.
